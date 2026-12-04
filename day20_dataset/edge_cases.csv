@@ -1,0 +1,4 @@
+case_id,clip_id,frames,category,description,annotator_choices,related_rule_or_note
+EC-01,c09,f00-f08,B,Cum 4 bien bao QCVN 41 (cam di nguoc chieu + hieu lenh + 2 bien phu) bi YOLOv8n bo sot va nhan nham thanh traffic_light,Pre-label bo sot/nhan nham; nguoi gan phai tach rieng 4 track traffic_sign (2 bien phu group=supplementary),Guideline v0 muc 1 & 3 (bien phu la track rieng)
+EC-02,c09,f06-f19,B,MobileSAM cat vung drivable khoet lom quanh xe ban tai va xe may dang chay phia truoc,Pre-label khoet lo quanh xe; theo Guideline v0 phai keo thang qua xe che khuat,Guideline v0 muc 3 (drivable khong khoet lo quanh xe khac)
+EC-03,c09,f00-f19,B,Model pre-label bo sot 100% vach lan (lane) va bo via (road_curb) dang polyline tren mat duong Viet Nam,Can gan tay bang Track + Keyframe + Noi suy; khi xe may che vach thi bat occluded va giu ID,Guideline v0 muc 3 (lane/road_curb)
