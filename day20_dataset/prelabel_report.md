@@ -3,7 +3,7 @@
 - **Clip thử nghiệm:** `c09` (20 frame · 5 fps · 1280×720 · giao lộ có nhiều biển báo, vạch làn và bó vỉa tại Nha Trang).
 - **File kết quả nạp CVAT:** `prelabel/teamA_c09_prelabel_sam.xml` (định dạng CVAT for video 1.1).
 - **Ảnh minh hoạ:** `prelabel/c09_sam_preview.jpg`.
-- **Script thực thi:** `code/run_prelabel_sam.py`, `code/run_prelabel.py`.
+- **Script thực thi:** `code/run_prelabel_sam.py`.
 
 ## 1. Model sử dụng theo từng lớp
 

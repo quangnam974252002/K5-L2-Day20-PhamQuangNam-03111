@@ -55,22 +55,68 @@ def polyline_mean_dist(pts1, pts2) -> float:
 
 
 def parse_cvat_video_xml(xml_path: Path):
-    """Tra ve dict: frame -> list of shapes, va tracks -> list of frames."""
+    """Doc ca dinh dang CVAT for video 1.1 (<track>) va CVAT for images 1.1 (<image>)."""
     tree = ET.parse(xml_path)
     root = tree.getroot()
     frames = defaultdict(list)
     tracks = {}
 
-    for tr in root.findall("track"):
-        tid = tr.attrib["id"]
-        label = tr.attrib["label"]
-        t_items = []
-        for el in tr:
+    xml_tracks = root.findall("track")
+    if xml_tracks:
+        for tr in xml_tracks:
+            tid = tr.attrib["id"]
+            label = tr.attrib["label"]
+            t_items = []
+            for el in tr:
+                if el.tag not in ("box", "polygon", "polyline"):
+                    continue
+                if el.attrib.get("outside", "0") == "1":
+                    continue
+                fidx = int(el.attrib["frame"])
+                attrs = {a.attrib["name"]: (a.text or "").strip() for a in el.findall("attribute")}
+                if el.tag == "box":
+                    bbox = (
+                        float(el.attrib["xtl"]),
+                        float(el.attrib["ytl"]),
+                        float(el.attrib["xbr"]),
+                        float(el.attrib["ybr"]),
+                    )
+                    pts = None
+                    cx, cy = 0.5 * (bbox[0] + bbox[2]), 0.5 * (bbox[1] + bbox[3])
+                else:
+                    pts = parse_points(el.attrib["points"])
+                    bbox = poly_to_bbox(pts)
+                    cx = sum(p[0] for p in pts) / len(pts)
+                    cy = sum(p[1] for p in pts) / len(pts)
+                item = {
+                    "track_id": tid,
+                    "label": label,
+                    "type": el.tag,
+                    "frame": fidx,
+                    "bbox": bbox,
+                    "pts": pts,
+                    "center": (cx, cy),
+                    "attrs": attrs,
+                    "occluded": el.attrib.get("occluded", "0") == "1",
+                }
+                frames[fidx].append(item)
+                t_items.append(item)
+            if t_items:
+                t_items.sort(key=lambda x: x["frame"])
+                tracks[tid] = {"label": label, "items": t_items}
+        return frames, tracks
+
+    # Fallback: CVAT for images 1.1 (<image id="...">) -> gan pseudo track_id theo group_id hoac thu tu theo lop
+    next_tid = 0
+    prev_frame_items = []
+    for im in sorted(root.findall("image"), key=lambda x: int(x.attrib["id"])):
+        fidx = int(im.attrib["id"])
+        cur_items = []
+        used_prev = set()
+        for el in im:
             if el.tag not in ("box", "polygon", "polyline"):
                 continue
-            if el.attrib.get("outside", "0") == "1":
-                continue
-            fidx = int(el.attrib["frame"])
+            label = el.attrib["label"]
             attrs = {a.attrib["name"]: (a.text or "").strip() for a in el.findall("attribute")}
             if el.tag == "box":
                 bbox = (
@@ -86,6 +132,33 @@ def parse_cvat_video_xml(xml_path: Path):
                 bbox = poly_to_bbox(pts)
                 cx = sum(p[0] for p in pts) / len(pts)
                 cy = sum(p[1] for p in pts) / len(pts)
+
+            # Link with previous frame same-label item to reconstruct track_id
+            best_tid = None
+            best_score = 0.0
+            best_pi = None
+            for pi, pit in enumerate(prev_frame_items):
+                if pi in used_prev or pit["label"] != label or pit["type"] != el.tag:
+                    continue
+                if el.tag == "polyline":
+                    d = polyline_mean_dist(pts, pit["pts"])
+                    sc = 1.0 / (1.0 + d) if d < 60.0 else 0.0
+                else:
+                    sc = bbox_iou(bbox, pit["bbox"])
+                    if sc < 0.25:
+                        sc = 0.0
+                if sc > best_score:
+                    best_score = sc
+                    best_tid = pit["track_id"]
+                    best_pi = pi
+
+            if best_tid is None:
+                tid = f"img_t{next_tid}"
+                next_tid += 1
+            else:
+                tid = best_tid
+                used_prev.add(best_pi)
+
             item = {
                 "track_id": tid,
                 "label": label,
@@ -98,10 +171,10 @@ def parse_cvat_video_xml(xml_path: Path):
                 "occluded": el.attrib.get("occluded", "0") == "1",
             }
             frames[fidx].append(item)
-            t_items.append(item)
-        if t_items:
-            t_items.sort(key=lambda x: x["frame"])
-            tracks[tid] = {"label": label, "items": t_items}
+            cur_items.append(item)
+            tracks.setdefault(tid, {"label": label, "items": []})["items"].append(item)
+        prev_frame_items = cur_items
+
     return frames, tracks
 
 
@@ -158,8 +231,9 @@ def evaluate_pair(xml1: Path, xml2: Path, iou_thr: float = 0.5, poly_dist_thr: f
     fn_by_lbl = defaultdict(int)
     poly_dists = []
     attr_pairs = defaultdict(list)
-    # Track mapping for ID switch across frames: track1_id -> last matched track2_id
-    last_match = {}
+    # Track mapping for ID switch across frames (kiem ca 2 chieu t1->t2 va t2->t1)
+    last_match_1to2 = {}
+    last_match_2to1 = {}
     id_switches = 0
 
     for f in all_frames:
@@ -197,11 +271,14 @@ def evaluate_pair(xml1: Path, xml2: Path, iou_thr: float = 0.5, poly_dist_thr: f
                 # Attr pairs for kappa
                 for k in set(a["attrs"].keys()) & set(b["attrs"].keys()):
                     attr_pairs[f"{lbl}.{k}"].append((a["attrs"][k], b["attrs"][k]))
-                # ID switch check
+                # ID switch check (ca 2 chieu)
                 t1, t2 = a["track_id"], b["track_id"]
-                if t1 in last_match and last_match[t1] != t2:
+                if (t1 in last_match_1to2 and last_match_1to2[t1] != t2) or (
+                    t2 in last_match_2to1 and last_match_2to1[t2] != t1
+                ):
                     id_switches += 1
-                last_match[t1] = t2
+                last_match_1to2[t1] = t2
+                last_match_2to1[t2] = t1
 
             fp_by_lbl[lbl] += len(a_list) - len(used_i)
             fn_by_lbl[lbl] += len(b_list) - len(used_j)

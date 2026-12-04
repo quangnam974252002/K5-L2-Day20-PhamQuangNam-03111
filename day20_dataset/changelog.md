@@ -1,0 +1,8 @@
+# Nhật ký thay đổi Guideline (Changelog) · Nhóm T009
+
+| Phiên bản | Ngày | Mã form | Mục thay đổi | Nội dung thay đổi | Lý do & Bằng chứng |
+|---|---|---|---|---|---|
+| v0 | 04/12/2026 | — | Toàn bộ | Khởi tạo Guideline pilot 1 trang với 5 lớp cốt lõi (`lane`, `road_curb`, `drivable`, `traffic_light`, `traffic_sign`), 5 quy tắc video và vùng không gán. | Bản gốc cho gán thử Task 1, pre-label Task 2 và Round 1. |
+| v1 | 04/12/2026 | `CR-T009-01` | Mục 1 & `R-A-TRK-01` | Làm rõ tiêu chí gán `road_curb` (bó vỉa ≥ 5 cm; tách riêng nếu cách vạch sơn ≥ 5 px), bắt buộc kiểm `lane.position` (`L1`/`R1`, cấm để mặc định CVAT), bắt buộc dùng chế độ **Track** (cấm Shape lẻ) và export `CVAT for video 1.1`. | IAA v0 cho thấy `road_curb` F1 = 0.000 (`c01`), `lane.position` kappa = 0.000 (`c01`), độ lệch polyline 9.74 px, và `c05` (TV3) phát sinh 19 ID switch do vẽ Shape lẻ. |
+| v1 | 04/12/2026 | `CR-T009-02` | Mục 1 & `R-A-ATTR-05` | Bổ sung bảng tra nhanh 5 nhóm biển báo QCVN 41 (`prohibitory`, `mandatory`, `warning`, `information`, `supplementary`), chỉ cho phép dùng `other` khi biển quá mờ không đọc được chức năng. | IAA v0 trên `c01` có `traffic_sign` F1 = 1.000 nhưng `traffic_sign.group` kappa = 0.000 do giữ nguyên giá trị mặc định `other`. |
+| v1 | 04/12/2026 | `CR-T009-03` | Mục 1 & `R-A-OCC-02` | Chốt quy ước `drivable`: đường hẹp/hẻm không phân làn (`c01`–`c03`, `c05`) chỉ gán 1 track `direct`; chỉ gán `alternative` khi có làn cùng chiều tách biệt rõ; dừng sát bánh xe nếu xe ở xa che kín ranh giới. Đặt ngưỡng bật `occluded` cho `drivable` (che ≥ 20% hoặc che ranh giới) và ngưỡng nối track `lane`/`road_curb` ≤ 4 frame. | IAA v0 cho thấy `drivable` chỉ đạt F1 = 0.800 (`c01`) và F1 = 0.488 (`c05`) do không thống nhất khi nào vẽ thêm `alternative`. |

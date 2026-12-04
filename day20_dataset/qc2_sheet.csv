@@ -1,0 +1,10 @@
+clip_id,annotator,total_shapes,sampled_labels,critical_errors,major_errors,minor_errors,qc_codes_found,qcd_25_source,qcd_26_privacy,qcd_27_spec,status_note
+c02,TV1,80,10,0,0,2,QCV-23 (nhay tam khung hinh noi suy tren 2 frame),PASS,PASS,PASS,Du 3 lop lane/traffic_sign/drivable; khong flicker; khong ID switch
+c03,TV1,60,10,0,0,0,Khong co loi,PASS,PASS,PASS,Du 3 lop lane/road_curb/drivable; 3 track on dinh 20/20 frame
+c04,TV2,154,10,0,0,3,QCV-23 (dich chuyen tam polygon/lane lon o doan cua),PASS,PASS,PASS,Du 8 track drivable/lane/road_curb; khong flicker
+c06,TV2,60,10,0,0,0,Khong co loi,PASS,PASS,PASS,Du 3 track drivable/lane sach; 0 flicker; 0 jitter
+c07,TV3,44,10,0,0,1,QCV-21 da fix o Round 2 (gop 9 road_curb 1-frame thanh track lien tuc); QCV-23 (1 loi nhe),PASS,PASS,PASS,4 track lien tuc sau Round 2; dat QC
+c08,TV3,80,10,0,0,1,QCV-23 (1 frame dich chuyen nhe),PASS,PASS,PASS,Du 4 track drivable/lane/road_curb on dinh 20/20 frame
+c09,TV4,79,10,0,3,4,QCV-24 (bo sot lop lane va road_curb -> 3/10 mau loi chinh); QCV-23 (4 loi nhe),PASS,PASS,PASS,Moi gan traffic_sign va drivable; can bo sung lane/road_curb trong CVAT
+c10,TV4,80,10,0,3,0,QCV-24 (bo sot lop lane tren duong dem -> 3/10 mau loi chinh),PASS,PASS,PASS,Gan tot 3 track traffic_light va drivable; can bo sung lane trong CVAT
+TOTAL_SAMPLE,4_TV,637,80,0,6,11,Loi nang: 0 | Loi chinh: 6/80 (7.5% > 5%, giam tu 15.0% sau khi fix c07) | Loi nhe: 11 | Loi du lieu QCD: 0,PASS (10/10),PASS (10/10),PASS (10/10),Quyet dinh: Rework (con 7.5% loi chinh > 5% do thieu lane/road_curb tren c09 va c10)
